@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Rice",
+    "quantity": 150,
+    "price": 90.0,
+    "total_value": 13500.0,
+    "category": "Grains & Pasta",
+    "goods_type": "Dry",
+    "timestamp": "2026-03-03 15:00:50"
+  },
+  {
+    "name": "Chicken Meat",
+    "quantity": 60,
+    "price": 150.0,
+    "total_value": 9000.0,
+    "category": "Meat & Seafood",
+    "goods_type": "Wet",
+    "timestamp": "2026-03-03 15:01:13"
+  },
+  {
+    "name": "Oats",
+    "quantity": 90,
+    "price": 150.0,
+    "total_value": 13500.0,
+    "category": "Grains & Pasta",
+    "goods_type": "Dry",
+    "timestamp": "2026-03-03 15:02:36"
+  },
+  {
+    "name": "Bread",
+    "quantity": 70,
+    "price": 155.0,
+    "total_value": 10850.0,
+    "category": "Bakery",
+    "goods_type": "Dry",
+    "timestamp": "2026-03-03 15:02:53"
+  },
+  {
+    "name": "Chips",
+    "quantity": 45,
+    "price": 89.99,
+    "total_value": 4049.5499999999997,
+    "category": "Snacks",
+    "goods_type": "Dry",
+    "timestamp": "2026-03-03 15:03:14"
+  },
+  {
+    "name": "Garlic",
+    "quantity": 10,
+    "price": 75.99,
+    "total_value": 759.9,
+    "category": "Household",
+    "goods_type": "Dry",
+    "timestamp": "2026-03-03 15:05:07"
+  },
+  {
+    "name": "Beef",
+    "quantity": 200,
+    "price": 200.0,
+    "total_value": 40000.0,
+    "category": "Meat & Seafood",
+    "goods_type": "Wet",
+    "timestamp": "2026-03-03 15:05:22"
+  },
+  {
+    "name": "Water",
+    "quantity": 150,
+    "price": 50.45,
+    "total_value": 7567.5,
+    "category": "Beverages",
+    "goods_type": "Wet",
+    "timestamp": "2026-03-03 15:07:44"
+  }
+]
