@@ -12,7 +12,7 @@ from datetime import datetime
 class AutoScrollerGUI:
     def __init__(self):
         # Settings
-        self.scroll_interval = 10  # seconds
+        self.scroll_interval = 10  # seconds        
         self.scroll_amount = 3  # number of scroll clicks per scroll
         self.scroll_count = 10  # number of scrolls per cycle
         
@@ -21,6 +21,7 @@ class AutoScrollerGUI:
         self.paused = False
         self.cycle_count = 0
         self.scroller_thread = None
+        self.start_delay = 3  # seconds to switch to target window before automation starts
         
         # Setup UI
         ctk.set_appearance_mode("dark")
@@ -30,6 +31,7 @@ class AutoScrollerGUI:
         self.root.title("🔄 Auto Scroller & Tab Switcher")
         self.root.geometry("600x700")
         self.root.resizable(False, False)
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         
         self.setup_ui()
     
@@ -139,6 +141,21 @@ class AutoScrollerGUI:
             font=ctk.CTkFont(size=14)
         )
         self.count_entry.pack(side="right")
+
+        self.apply_btn = ctk.CTkButton(
+            settings_frame,
+            text="Apply Settings",
+            command=self.apply_settings,
+            font=ctk.CTkFont(size=13, weight="bold"),
+            height=36,
+            fg_color="#2563EB",
+            hover_color="#1D4ED8"
+        )
+        self.apply_btn.pack(padx=20, pady=(10, 5), fill="x")
+
+        self.interval_entry.bind("<Return>", lambda _event: self.apply_settings())
+        self.amount_entry.bind("<Return>", lambda _event: self.apply_settings())
+        self.count_entry.bind("<Return>", lambda _event: self.apply_settings())
         
         ctk.CTkLabel(
             settings_frame,
@@ -224,22 +241,37 @@ class AutoScrollerGUI:
     def update_cycle_count(self):
         """Update cycle count label"""
         self.cycle_label.configure(text=f"Cycles: {self.cycle_count}")
+
+    def apply_settings(self, log_result=True):
+        """Validate and apply current GUI settings."""
+        try:
+            interval = int(self.interval_var.get())
+            amount = int(self.amount_var.get())
+            count = int(self.count_var.get())
+
+            if interval <= 0 or amount <= 0 or count <= 0:
+                raise ValueError("Values must be positive")
+
+            self.scroll_interval = interval
+            self.scroll_amount = amount
+            self.scroll_count = count
+
+            if log_result:
+                self.log(
+                    f"⚙️ Settings applied - Interval: {self.scroll_interval}s, "
+                    f"Amount: {self.scroll_amount}, Scrolls: {self.scroll_count}"
+                )
+            return True
+        except ValueError as exc:
+            self.log(f"❌ Invalid settings: {exc}")
+            return False
     
     def start_scroller(self):
         """Start the auto scroller"""
         if self.running:
             return
         
-        # Validate and update settings
-        try:
-            self.scroll_interval = int(self.interval_var.get())
-            self.scroll_amount = int(self.amount_var.get())
-            self.scroll_count = int(self.count_var.get())
-            
-            if self.scroll_interval <= 0 or self.scroll_amount <= 0 or self.scroll_count <= 0:
-                raise ValueError("Values must be positive")
-        except ValueError as e:
-            self.log(f"❌ Invalid settings: {e}")
+        if not self.apply_settings(log_result=False):
             return
         
         self.running = True
@@ -251,12 +283,10 @@ class AutoScrollerGUI:
         self.start_btn.configure(state="disabled")
         self.pause_btn.configure(state="normal")
         self.stop_btn.configure(state="normal")
-        self.interval_entry.configure(state="disabled")
-        self.amount_entry.configure(state="disabled")
-        self.count_entry.configure(state="disabled")
         
         self.update_status("🟢 Running", "#10B981")
         self.log(f"✅ Started - Interval: {self.scroll_interval}s, Amount: {self.scroll_amount}, Scrolls: {self.scroll_count}")
+        self.log(f"⏳ You have {self.start_delay}s to focus the window you want to auto-scroll")
         
         # Start scroller thread
         self.scroller_thread = Thread(target=self.run_scroller, daemon=True)
@@ -286,16 +316,59 @@ class AutoScrollerGUI:
         self.start_btn.configure(state="normal")
         self.pause_btn.configure(state="disabled", text="⏸️ Pause")
         self.stop_btn.configure(state="disabled")
-        self.interval_entry.configure(state="normal")
-        self.amount_entry.configure(state="normal")
-        self.count_entry.configure(state="normal")
         
         self.update_status("⚪ Stopped", "#9CA3AF")
         self.log(f"🛑 Stopped - Total cycles: {self.cycle_count}")
+
+    def on_close(self):
+        """Gracefully stop worker before closing the window."""
+        self.running = False
+        self.paused = False
+        self.root.destroy()
+
+    def _wait_interruptible(self, seconds):
+        """Sleep in short chunks so pause/stop reacts quickly."""
+        end_time = time.time() + max(0, seconds)
+        while self.running and time.time() < end_time:
+            if self.paused:
+                time.sleep(0.1)
+                continue
+            remaining = end_time - time.time()
+            time.sleep(min(0.1, max(0.01, remaining)))
+        return self.running and not self.paused
+
+    def _safe_scroll_once(self):
+        """Perform one scroll action and report automation errors without crashing."""
+        try:
+            pyautogui.scroll(-self.scroll_amount * 100)  # Negative = scroll down
+            return True
+        except pyautogui.FailSafeException:
+            self.root.after(0, lambda: self.log("⚠️ Fail-safe triggered (mouse in corner). Move mouse away and resume/start again."))
+            self.root.after(0, self.stop_scroller)
+            return False
+        except Exception as exc:
+            self.root.after(0, lambda err=str(exc): self.log(f"⚠️ Scroll failed: {err}"))
+            return False
+
+    def _safe_switch_tab(self):
+        """Switch browser/app tab safely."""
+        try:
+            pyautogui.hotkey('ctrl', 'tab')
+            return True
+        except pyautogui.FailSafeException:
+            self.root.after(0, lambda: self.log("⚠️ Fail-safe triggered while switching tab."))
+            self.root.after(0, self.stop_scroller)
+            return False
+        except Exception as exc:
+            self.root.after(0, lambda err=str(exc): self.log(f"⚠️ Tab switch failed: {err}"))
+            return False
     
     def run_scroller(self):
         """Main scroller loop (runs in separate thread)"""
         try:
+            if self.start_delay > 0 and not self._wait_interruptible(self.start_delay):
+                return
+
             while self.running:
                 # Check if paused
                 if self.paused:
@@ -312,7 +385,7 @@ class AutoScrollerGUI:
                                self.log(f"🔄 Cycle #{c} - Mouse: ({mx}, {my})"))
                 
                 # Calculate delay between scrolls
-                scroll_delay = self.scroll_interval / self.scroll_count
+                scroll_delay = max(0.05, self.scroll_interval / self.scroll_count)
                 
                 # Perform scrolls
                 for scroll_num in range(self.scroll_count):
@@ -321,14 +394,17 @@ class AutoScrollerGUI:
                     
                     self.root.after(0, lambda n=scroll_num: 
                                    self.log(f"   📜 Scroll {n + 1}/{self.scroll_count}"))
-                    pyautogui.scroll(-self.scroll_amount * 100)  # Negative = scroll down
-                    time.sleep(scroll_delay)
+                    if not self._safe_scroll_once():
+                        break
+
+                    if not self._wait_interruptible(scroll_delay):
+                        break
                 
                 # Switch to next tab
                 if self.running and not self.paused:
                     self.root.after(0, lambda: self.log("🗂️ Switching to next tab..."))
-                    pyautogui.hotkey('ctrl', 'tab')
-                    time.sleep(0.5)
+                    if self._safe_switch_tab():
+                        self._wait_interruptible(0.5)
                 
         except Exception as e:
             self.root.after(0, lambda err=str(e): self.log(f"❌ Error: {err}"))
@@ -349,6 +425,8 @@ def main():
         print("\n📦 Please install required packages:")
         print("   pip install pyautogui customtkinter")
         return
+
+    pyautogui.PAUSE = 0.05
     
     app = AutoScrollerGUI()
     app.run()

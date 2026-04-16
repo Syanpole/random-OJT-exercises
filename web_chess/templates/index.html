@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Chess - Play Locally</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>♟ Web Chess ♟</h1>
+            <p class="subtitle">Play locally on your machine</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Board Section -->
+            <div class="board-section">
+                <div class="board-shell">
+                    <div class="board-with-ranks">
+                        <div class="ranks" aria-hidden="true">
+                            <span>8</span><span>7</span><span>6</span><span>5</span>
+                            <span>4</span><span>3</span><span>2</span><span>1</span>
+                        </div>
+                        <div id="board" class="board"></div>
+                    </div>
+                    <div class="files" aria-hidden="true">
+                        <span>a</span><span>b</span><span>c</span><span>d</span>
+                        <span>e</span><span>f</span><span>g</span><span>h</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="panel-section">
+                    <h2>Game</h2>
+                    <button id="resetBtn" class="btn btn-primary">New Game</button>
+                    <button id="undoBtn" class="btn btn-secondary">Undo Move</button>
+                    <button id="settingsBtn" class="btn btn-secondary">Settings</button>
+                </div>
+
+                <div class="panel-section">
+                    <h2>Captured Pieces</h2>
+                    <div class="captured" id="capturedWhite">
+                        <span class="captured-label">White:</span>
+                        <span id="capturedPiecesWhite" class="pieces">—</span>
+                    </div>
+                    <div class="captured" id="capturedBlack">
+                        <span class="captured-label">Black:</span>
+                        <span id="capturedPiecesBlack" class="pieces">—</span>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>Opening</h2>
+                    <div id="openingName" class="opening-display">—</div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>Game Info</h2>
+                    <div class="info-item">
+                        <span>Turn:</span>
+                        <span id="turnInfo" class="info-value">White to move</span>
+                    </div>
+                    <div class="info-item">
+                        <span>Moves:</span>
+                        <span id="moveCount" class="info-value">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span>Status:</span>
+                        <span id="statusInfo" class="info-value">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span>FEN:</span>
+                        <code id="fenDisplay" class="fen-display">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR</code>
+                    </div>
+                    <div class="info-item">
+                        <span>Best Move:</span>
+                        <span id="analysisBestMove" class="info-value">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span>Eval:</span>
+                        <span id="analysisEval" class="info-value">—</span>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>Move History</h2>
+                    <div id="moveHistory" class="move-history">
+                        <p class="placeholder">No moves yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="settingsModal" class="modal hidden">
+            <div class="modal-content settings-modal-content">
+                <div class="settings-header">
+                    <h2>Settings</h2>
+                    <button id="settingsCloseBtn" class="icon-close" aria-label="Close settings">X</button>
+                </div>
+
+                <div class="setting">
+                    <label class="checkbox">
+                        <input type="checkbox" id="aiToggle">
+                        <span>Play vs AI</span>
+                    </label>
+                </div>
+
+                <div class="setting">
+                    <label>AI Color:</label>
+                    <select id="aiColor" disabled>
+                        <option value="b">Black (AI plays as Black)</option>
+                        <option value="w">White (AI plays as White)</option>
+                    </select>
+                </div>
+
+                <div class="setting">
+                    <label>AI Level:</label>
+                    <div class="level-controls">
+                        <button class="level-btn" data-level="1">Beginner</button>
+                        <button class="level-btn" data-level="5">Intermediate</button>
+                        <button class="level-btn" data-level="10">Advanced</button>
+                    </div>
+                </div>
+
+                <div class="setting">
+                    <label class="checkbox">
+                        <input type="checkbox" id="analysisToggle">
+                        <span>Analysis Mode</span>
+                    </label>
+                </div>
+
+                <div class="setting-actions">
+                    <button id="flipBtn" class="btn btn-secondary">Flip Board</button>
+                    <button id="themBtn" class="btn btn-secondary">Toggle Theme</button>
+                </div>
+
+                <div id="stockfishStatus" class="status-badge stockfish-off">
+                    Stockfish: Not Available
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for game over -->
+        <div id="gameOverModal" class="modal hidden">
+            <div class="modal-content">
+                <h2 id="gameOverTitle">Game Over</h2>
+                <p id="gameOverMessage"></p>
+                <button id="gameOverBtn" class="btn btn-primary">New Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="/static/chess.js"></script>
+</body>
+</html>
